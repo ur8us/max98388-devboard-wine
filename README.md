@@ -10,6 +10,10 @@ traffic when the board is connected.
 The Analog Devices/Maxim installer is proprietary and is **not included** in
 this repository.
 
+## Screenshot
+
+![MAX98388 Evaluation Software running under Wine](images/max98388-img.png)
+
 ## Tested configuration
 
 | Component | Tested value |
