@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=MAX98388 Evaluation Software
+Comment=Configure the MAX98388 evaluation board
+Exec=@HOME@/.local/bin/max98388-evaluation-software
+Icon=wine
+Terminal=false
+Type=Application
+Categories=Development;Electronics;
+StartupNotify=true
+StartupWMClass=max98388 evaluation software.exe

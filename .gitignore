@@ -1,0 +1,7 @@
+# Analog Devices/Maxim software is proprietary and must not be committed.
+put-the-setup-exe-here/*
+!put-the-setup-exe-here/.gitkeep
+
+*.exe
+*.zip
+*.log

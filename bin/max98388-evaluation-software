@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+readonly config_file="$HOME/.config/max98388-devboard-wine/prefix"
+prefix="${MAX98388_WINEPREFIX:-}"
+
+if [[ -z "$prefix" && -r "$config_file" ]]; then
+    IFS= read -r prefix < "$config_file"
+fi
+
+prefix="${prefix:-$HOME/.local/share/max98388-wine}"
+readonly app="$prefix/drive_c/Program Files/Maxim Integrated/MAX98388/Evaluation Software/MAX98388 Evaluation Software.exe"
+
+if [[ ! -f "$app" ]]; then
+    printf 'MAX98388 Evaluation Software is not installed in %s\n' "$prefix" >&2
+    printf 'Run install.sh from the max98388-devboard-wine repository.\n' >&2
+    exit 1
+fi
+
+export WINEARCH=win32
+export WINEPREFIX="$prefix"
+export WINEDEBUG="${WINEDEBUG:--all}"
+
+exec wine "$app" "$@"
