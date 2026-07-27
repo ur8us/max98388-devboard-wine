@@ -47,6 +47,8 @@ Options:
 
 Environment:
   MAX98388_ALLOW_UNVERIFIED=1  Allow an installer with an unknown SHA-256.
+  MAX98388_SKIP_WINE_DEVICE_CACHE_CLEANUP=1
+                              Keep cached Wine AUDINT device entries.
 EOF
 }
 
@@ -195,6 +197,58 @@ install_udev_access() {
 
 wine_command() {
     env WINEARCH=win32 WINEPREFIX="$prefix" WINEDEBUG=-all "$@"
+}
+
+cleanup_cached_audint_devices() {
+    local pid
+    local mi
+    local key
+    local lower_key
+    local reg_file
+    local -a enum_bases=(
+        'HKEY_LOCAL_MACHINE\System\CurrentControlSet\Enum\HID'
+        'HKEY_LOCAL_MACHINE\System\CurrentControlSet\Enum\USB'
+        'HKEY_LOCAL_MACHINE\System\CurrentControlSet\Enum\WINEBUS'
+    )
+    local device_interface_class='HKLM\System\CurrentControlSet\Control\DeviceClasses\{4D1E55B2-F16F-11CF-88CB-001111000030}'
+
+    if [[ ${MAX98388_SKIP_WINE_DEVICE_CACHE_CLEANUP:-0} == 1 ]]; then
+        return
+    fi
+
+    log "Clearing cached Maxim AUDINT Wine device entries"
+    wine_command wineserver -k >/dev/null 2>&1 || true
+    reg_file="$(mktemp -t max98388-wine-device-cache.XXXXXX.reg)"
+
+    {
+        printf 'Windows Registry Editor Version 5.00\n\n'
+        for pid in 0046 0047 0048; do
+            for key in "${enum_bases[@]}"; do
+                printf '[-%s\\VID_0B6A&PID_%s]\n\n' "$key" "$pid"
+            done
+
+            for mi in 00 01 02 03 04 05; do
+                for key in "${enum_bases[@]}"; do
+                    printf '[-%s\\VID_0B6A&PID_%s&MI_%s]\n\n' "$key" "$pid" "$mi"
+                done
+            done
+        done
+
+        while IFS= read -r key; do
+            [[ $key == HKEY_LOCAL_MACHINE\\* ]] || continue
+
+            lower_key="${key,,}"
+            case "$lower_key" in
+                *vid_0b6a\&pid_0046*|*vid_0b6a\&pid_0047*|*vid_0b6a\&pid_0048*)
+                    printf '[-%s]\n\n' "$key"
+                    ;;
+            esac
+        done < <(wine_command wine reg query "$device_interface_class" /s 2>/dev/null || true)
+    } > "$reg_file"
+
+    wine_command wine regedit /S "$reg_file" >/dev/null 2>&1 || true
+    rm -f -- "$reg_file"
+    wine_command wineserver -k >/dev/null 2>&1 || true
 }
 
 prepare_prefix() {
@@ -350,6 +404,7 @@ fi
 
 prepare_prefix
 install_max98388
+cleanup_cached_audint_devices
 
 if ((install_launcher)); then
     install_user_launcher

@@ -64,8 +64,9 @@ USB session.
 6. Installs MAX98388 Evaluation Software silently.
 7. Sets Wine's `HKLM\System\CurrentControlSet\Services\winebus` value
    `Enable SDL=0`, forcing Wine to use its udev/hidraw backend.
-8. Creates a user launcher and application-menu entry.
-9. If `0b6a:0047` is connected, starts the AUDINT3 helper under Wine HID
+8. Clears cached Wine device entries for Maxim AUDINT2/3/4 interfaces.
+9. Creates a user launcher and application-menu entry.
+10. If `0b6a:0047` is connected, starts the AUDINT3 helper under Wine HID
    tracing and requires both output and input reports before reporting success.
 
 ## Why the Wine setting is required
@@ -159,6 +160,13 @@ The AUDINT3 communications library uses APIs newer than .NET 4.0. Running only
 the vendor installer or installing just .NET 4.0 can produce a
 `System.MissingMethodException` for `Marshal.SizeOf<T>()`. Re-run
 `install.sh` to install the tested .NET 4.8 runtime.
+
+If startup fails with `System.ArgumentNullException` and `Parameter name: key`
+inside `AUDINT3Manager.UpdateConnectedInterfaces()`, Wine is likely exposing a
+cached Maxim HID device that is no longer present. The installer and launcher
+remove cached AUDINT2/3/4 Wine device entries before starting the application
+so Wine can recreate them from the current USB state. Set
+`MAX98388_SKIP_WINE_DEVICE_CACHE_CLEANUP=1` only when debugging that cache.
 
 ### Do not run Wine with sudo
 
